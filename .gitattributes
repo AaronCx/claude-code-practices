@@ -1,0 +1,6 @@
+# Shell scripts and hooks must stay LF even on Windows checkouts, or bash chokes on \r.
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf

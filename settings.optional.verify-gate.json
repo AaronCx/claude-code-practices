@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "[anthropic-practices verify gate] If stop_hook_active is true, respond {\"ok\": true}. Otherwise decide whether Claude may stop. Run git status and git diff to see whether code changed in this turn. If code changed and the project has tests, a build, a typecheck, or a linter, run the relevant check now. If it fails, respond {\"ok\": false, \"reason\": \"<which check failed and the key error>\"}. If it passes, nothing changed, or the project has no check to run, respond {\"ok\": true}. $ARGUMENTS",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}
