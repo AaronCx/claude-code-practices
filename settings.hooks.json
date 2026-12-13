@@ -2,11 +2,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write",
+        "matcher": "Read|Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.claude/hooks/anthropic-practices/protect-files.sh\""
+            "command": "\"$HOME/.claude/hooks/anthropic-practices/protect-files.sh\"",
+            "onFailure": "block"
           }
         ]
       },
@@ -15,7 +16,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.claude/hooks/anthropic-practices/guard-bash.sh\""
+            "command": "\"$HOME/.claude/hooks/anthropic-practices/guard-bash.sh\"",
+            "onFailure": "block"
           }
         ]
       }
@@ -45,7 +47,7 @@
     ],
     "Notification": [
       {
-        "matcher": "permission_prompt|idle_prompt",
+        "matcher": "permission_prompt",
         "hooks": [
           {
             "type": "command",
