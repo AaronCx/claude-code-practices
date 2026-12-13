@@ -58,9 +58,11 @@ chmod +x "$HOOKS"/*.sh "$HOOKS"/*.py 2>/dev/null || true
 echo "settings:"
 MERGE_ARGS=()
 if [ "$DEST" != "$HOME/.claude" ]; then MERGE_ARGS=(--hooks-dir "$HOOKS"); fi
-$PY "$SRC/merge-settings.py" "$DEST/settings.json" "$SRC/settings.hooks.json" "$BACKUP" "${MERGE_ARGS[@]}"
+# "${a[@]+"${a[@]}"}" rather than "${a[@]}": macOS ships bash 3.2, where expanding an empty
+# array under `set -u` is an "unbound variable" error.
+$PY "$SRC/merge-settings.py" "$DEST/settings.json" "$SRC/settings.hooks.json" "$BACKUP" "${MERGE_ARGS[@]+"${MERGE_ARGS[@]}"}"
 if [ "${1:-}" = "--with-verify-gate" ]; then
-  $PY "$SRC/merge-settings.py" "$DEST/settings.json" "$SRC/settings.optional.verify-gate.json" "$BACKUP" "${MERGE_ARGS[@]}"
+  $PY "$SRC/merge-settings.py" "$DEST/settings.json" "$SRC/settings.optional.verify-gate.json" "$BACKUP" "${MERGE_ARGS[@]+"${MERGE_ARGS[@]}"}"
 fi
 
 if [ -d "$BACKUP" ]; then echo "Backups of replaced files: $BACKUP"; fi

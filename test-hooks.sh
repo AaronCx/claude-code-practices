@@ -11,7 +11,6 @@ guard()   { bash "$SRC/hooks/guard-bash.sh"; }
 protect() { bash "$SRC/hooks/protect-files.sh"; }
 format()  { bash "$SRC/hooks/format-on-edit.sh"; }
 reground(){ bash "$SRC/hooks/reground.sh"; }
-notify()  { bash "$SRC/hooks/notify.sh"; }
 
 check() { # check <expected-exit> <hook> <json>
   local want="$1" hook="$2" json="$3" got
@@ -58,7 +57,32 @@ if [ "$a" = "/p/a b/c.ts" ] && [ "$b" = "/p/a b/c.ts" ]; then pass=$((pass+1)); 
 check 0 format "$(edit_json /nonexistent/file.ts)"
 check 0 format "$(edit_json "$SRC/README.md")"
 check 0 reground '{"hook_event_name":"SessionStart","source":"compact","cwd":"/tmp"}'
+
+# notify: runs against a throwaway HOME and a stand-in curl that records its arguments,
+# so the self-test never sends a real push, even on a machine where Pushover is configured.
+T=$(mktemp -d)
+mkdir -p "$T/home/.config/claude-code-practices" "$T/bin"
+printf '#!/bin/bash\nprintf "%%s\\n" "$@" > "$CURL_ARGS"\n' > "$T/bin/curl"; chmod +x "$T/bin/curl"
+notify() { HOME="$T/home" PATH="$T/bin:$PATH" CURL_ARGS="$T/args" bash "$SRC/hooks/notify.sh"; }
+# not configured: exits 0 without calling curl
 check 0 notify '{"hook_event_name":"Notification","notification_type":"idle_prompt","cwd":"/tmp"}'
+if [ ! -e "$T/args" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL notify: called curl with no pushover.env"; fi
+# configured: the title starts with the machine label, and no value goes through -F
+# (with -F, a value starting with @ or < makes curl upload a local file)
+printf 'PUSHOVER_TOKEN=t\nPUSHOVER_USER=u\nMACHINE_LABEL="Test Mac"\n' > "$T/home/.config/claude-code-practices/pushover.env"
+check 0 notify '{"hook_event_name":"Notification","message":"@/etc/hosts","cwd":"/work/proj"}'
+if grep -qx 'title=Test Mac - Claude Code: proj' "$T/args" 2>/dev/null && grep -qx 'message=@/etc/hosts' "$T/args" && ! grep -qx -e '-F' "$T/args"; then
+  pass=$((pass+1))
+else
+  fail=$((fail+1)); echo "FAIL notify: curl got: $(grep -E '^(title|message)=|^-F$' "$T/args" 2>/dev/null | tr '\n' '|')"
+fi
+# idle_prompt (Claude finished a turn) is never pushed; a permission prompt is.
+idle='{"hook_event_name":"Notification","notification_type":"idle_prompt","message":"Claude is waiting for your input","cwd":"/work/proj"}'
+rm -f "$T/args"; check 0 notify "$idle"
+if [ ! -e "$T/args" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL notify: pushed on idle_prompt"; fi
+rm -f "$T/args"; check 0 notify "${idle/idle_prompt/permission_prompt}"
+if [ -e "$T/args" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL notify: no push on permission_prompt"; fi
+rm -rf "$T"
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

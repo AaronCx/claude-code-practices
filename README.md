@@ -52,7 +52,7 @@ Line endings are pinned to LF through `.gitattributes`, so a Windows checkout wi
 | `hooks/common.sh` | Shared helpers: finds a working Python, extracts fields from the hook's JSON input (with a grep fallback if Python is missing) | |
 | `hooks/format-on-edit.sh` (PostToolUse Edit\|Write) | Runs the project's own formatter after each edit: Biome or Prettier (when the project has a config), swiftformat/swift-format, rustfmt, gofmt, ruff/black. No config, no formatter, no action | Hooks guide: "Auto-format code after edits"; Boris Cherny's formatting hook |
 | `hooks/reground.sh` (SessionStart, matcher `compact`) | After compaction, injects branch, `git status`, last commits, and a reminder that pre-compaction results are not evidence | Hooks guide: "Re-inject context after compaction" |
-| `hooks/notify.sh` (Notification `permission_prompt\|idle_prompt`) | Pushover push when Claude is waiting on you. No-op until configured (below) | Hooks guide: "Get notified when Claude needs input"; Boris Cherny runs parallel sessions with notifications |
+| `hooks/notify.sh` (Notification `permission_prompt\|idle_prompt`) | Pushover push when Claude needs an approval from you. Finishing a turn does not push. No-op until configured (below) | Hooks guide: "Get notified when Claude needs input"; Boris Cherny runs parallel sessions with notifications |
 
 ### Phone notifications (optional)
 
@@ -63,7 +63,7 @@ PUSHOVER_TOKEN=your-application-token
 PUSHOVER_USER=your-user-key
 ```
 
-`chmod 600` it. Until that file exists the hook exits silently.
+`chmod 600` it. Until that file exists the hook exits silently. If more than one machine pushes to the same phone, add `MACHINE_LABEL="MacBook Air"` (or whatever names this one) to the same file; the push title then starts with it.
 
 ### Verify gate (optional, `--with-verify-gate`)
 
